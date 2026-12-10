@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Build metadata written by CI
+pipeline/src/unrenewed/_build.json
+
+# Pipeline working directories (downloaded scans, OCR caches)
+/work/
+/exports/
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Local environment
+.env
+node_modules/
