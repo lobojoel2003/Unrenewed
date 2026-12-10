@@ -13,6 +13,7 @@ import psycopg
 from unrenewed.buildinfo import build_info
 from unrenewed.db import queries
 from unrenewed.text import display_title
+from unrenewed.verdict import LINK_THRESHOLD
 
 
 def _plain(value: Any) -> Any:
@@ -38,6 +39,7 @@ _FIELD_DOCS = {
     "verified": ("boolean", "Text checked by a proofreader"),
     "ocr_conf": ("number", "Mean OCR word confidence, 0-100"),
     "parse_conf": ("number", "Share of expected fields found, 0-1"),
+    "is_demo": ("boolean", "Synthetic demo record (never true in real releases)"),
     "text": ("string", "Full entry text (proofread where verified)"),
 }
 
@@ -137,6 +139,44 @@ def newly_free_rows(conn: psycopg.Connection, year: int) -> list[dict[str, Any]]
                 "demo": bool(r["is_demo"]),
             }
         )
+    rows.sort(key=lambda x: x["title"].lower())
+    return rows
+
+
+def newly_free_from_dataset(folder: Path, year: int) -> list[dict[str, Any]]:
+    """Same rows as :func:`newly_free_rows`, read from an exported dataset folder."""
+    pub = str(year - 96)
+    best: dict[int, tuple[float, int]] = {}  # renewal id -> (score, registration id)
+    with (folder / "links.csv").open(newline="", encoding="utf-8") as fh:
+        for link in csv.DictReader(fh):
+            score = float(link["score"])
+            ren, reg = int(link["renewal_id"]), int(link["registration_id"])
+            if score >= LINK_THRESHOLD and score > best.get(ren, (0.0, 0))[0]:
+                best[ren] = (score, reg)
+    rows: list[dict[str, Any]] = []
+    seen: set[int] = set()
+    with (folder / "entries.jsonl").open(encoding="utf-8") as fh:
+        for line in fh:
+            e = json.loads(line)
+            if e["kind"] != "renewal" or not str(e.get("reg_date") or "").startswith(pub):
+                continue
+            key = best.get(int(e["id"]), (0.0, int(e["id"])))[1]
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append(
+                {
+                    "title": display_title(e["title"]),
+                    "authors": e.get("authors") or "",
+                    "published": e["reg_date"],
+                    "registration": e.get("reg_number") or "",
+                    "renewal": e.get("renewal_number") or "",
+                    "renewed_on": e.get("renewal_date"),
+                    "renewal_claimants": e.get("claimant_text") or "",
+                    "entry_id": key,
+                    "demo": bool(e.get("is_demo")),
+                }
+            )
     rows.sort(key=lambda x: x["title"].lower())
     return rows
 

@@ -1,0 +1,53 @@
+# Local stack: PostgreSQL, the website, and the pipeline on demand.
+#
+#   docker compose up -d                              # database + website on :8000
+#   docker compose run --rm pipeline unrenewed demo   # load the synthetic demo
+#   docker compose run --rm pipeline unrenewed ingest --all --load
+#
+# Set UNRENEWED_SECRET_KEY and UNRENEWED_REVIEW_TOKEN in a .env file for real use.
+
+x-app: &app
+  image: ${UNRENEWED_IMAGE:-ghcr.io/lobojoel2003/unrenewed:latest}
+  build:
+    context: .
+  environment:
+    DATABASE_URL: postgresql://unrenewed:${POSTGRES_PASSWORD:-unrenewed}@db:5432/unrenewed
+    UNRENEWED_SECRET_KEY: ${UNRENEWED_SECRET_KEY:-change-me-in-production}
+    UNRENEWED_REVIEW_TOKEN: ${UNRENEWED_REVIEW_TOKEN:-}
+    UNRENEWED_SITE_URL: ${UNRENEWED_SITE_URL:-}
+  volumes:
+    - work:/data/work
+    - ./catalog:/data/catalog:ro
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: unrenewed
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-unrenewed}
+      POSTGRES_DB: unrenewed
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unrenewed -d unrenewed"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    <<: *app
+    ports:
+      - "${PORT:-8000}:8000"
+    restart: unless-stopped
+
+  pipeline:
+    <<: *app
+    profiles: ["pipeline"]
+    command: ["unrenewed", "--help"]
+
+volumes:
+  pgdata:
+  work:

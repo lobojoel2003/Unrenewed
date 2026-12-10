@@ -1,0 +1,100 @@
+name: Ingest catalog volumes
+
+# Runs the pipeline on real Catalog of Copyright Entries scans from the Internet
+# Archive and publishes the CC0 dataset. Start it from the Actions tab.
+on:
+  workflow_dispatch:
+    inputs:
+      volumes:
+        description: "Volume ids from catalog/volumes.toml, space separated, or 'all'"
+        default: all
+        required: true
+      pages:
+        description: "Optional page range per volume, e.g. 1-40 (for a trial run)"
+        required: false
+      discover:
+        description: "Refresh catalog/volumes.toml from the Internet Archive first"
+        type: boolean
+        default: true
+      publish:
+        description: "Publish the dataset as a GitHub release (dataset-YYYYMMDD-N)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: write
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: unrenewed
+          POSTGRES_PASSWORD: unrenewed
+          POSTGRES_DB: unrenewed
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U unrenewed" --health-interval 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://unrenewed:unrenewed@localhost:5432/unrenewed
+      UV_FROZEN: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends tesseract-ocr tesseract-ocr-eng
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --no-dev
+      - name: Discover volumes
+        if: inputs.discover
+        run: uv run unrenewed discover --out catalog/volumes.toml && uv run unrenewed volumes
+      - name: Restore scans and OCR cache
+        uses: actions/cache@v4
+        with:
+          path: work
+          key: ingest-work-${{ hashFiles('catalog/volumes.toml') }}-${{ github.run_id }}
+          restore-keys: ingest-work-
+      - name: Ingest and load
+        env:
+          VOLUMES: ${{ inputs.volumes }}
+          PAGES: ${{ inputs.pages }}
+        run: |
+          args=()
+          if [ "$VOLUMES" = "all" ]; then args+=(--all); else read -ra ids <<< "$VOLUMES"; args+=("${ids[@]}"); fi
+          if [ -n "$PAGES" ]; then args+=(--pages "$PAGES"); fi
+          uv run unrenewed ingest "${args[@]}" --load
+      - name: Export the dataset
+        run: |
+          uv run unrenewed export --out dataset
+          cp catalog/volumes.toml dataset/
+          cp data/LICENSE dataset/LICENSE
+          (cd dataset && zip -q -r ../dataset.zip .)
+          uv run unrenewed newly-free --dataset dataset --year "$(( $(date +%Y) + 1 ))" > next-public-domain-day.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dataset-${{ github.run_number }}
+          path: |
+            dataset.zip
+            next-public-domain-day.md
+            work/*/summary.json
+      - name: Publish dataset release
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="dataset-$(date +%Y%m%d)-${{ github.run_number }}"
+          gh release create "$tag" dataset.zip --repo "$GITHUB_REPOSITORY" --latest=false \
+            --title "Dataset $(date +%Y-%m-%d) (run ${{ github.run_number }})" \
+            --notes "Machine-read CCE music registrations and renewals (CC0). Volumes: ${{ inputs.volumes }}. Check entries against the scans before relying on them."

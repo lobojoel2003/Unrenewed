@@ -435,7 +435,7 @@ def review_correction(
 EXPORT_COLUMNS = (
     "id", "kind", "volume_id", "page_seq", "title", "authors", "claimant_text",
     "reg_number", "reg_class", "reg_date", "renewal_number", "renewal_date",
-    "is_arrangement", "verified", "ocr_conf", "parse_conf", "text",
+    "is_arrangement", "verified", "ocr_conf", "parse_conf", "is_demo", "text",
 )  # fmt: skip
 
 
@@ -446,8 +446,9 @@ def iter_entries(conn: psycopg.Connection, batch: int = 2000) -> Iterator[Row]:
             "SELECT e.id, e.kind, e.volume_id, p.seq AS page_seq, e.title, e.authors,"
             " e.claimant_text, e.reg_number, e.reg_class, e.reg_date, e.renewal_number,"
             " e.renewal_date, e.is_arrangement, e.verified, e.ocr_conf, e.parse_conf, e.text,"
-            " e.boxes, e.credits, e.claimants"
-            " FROM entry e JOIN page p ON p.id = e.page_id ORDER BY e.volume_id, e.ordinal"
+            " v.is_demo, e.boxes, e.credits, e.claimants"
+            " FROM entry e JOIN page p ON p.id = e.page_id JOIN volume v ON v.id = e.volume_id"
+            " ORDER BY e.volume_id, e.ordinal"
         )
         yield from cur
 

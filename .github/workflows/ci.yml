@@ -1,0 +1,177 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  UV_FROZEN: "1"
+  FORCE_COLOR: "1"
+  IMAGE: ghcr.io/${{ github.repository_owner }}/unrenewed
+
+jobs:
+  lint:
+    name: Lint and type-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync
+      - name: Ruff
+        run: uv run ruff check --output-format=github .
+      - name: Format
+        run: uv run ruff format --check .
+      - name: Mypy (strict)
+        run: uv run mypy
+      - name: Versions agree and the changelog has an entry
+        run: uv run python scripts/release.py check
+
+  test:
+    name: Tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: unrenewed
+          POSTGRES_PASSWORD: unrenewed
+          POSTGRES_DB: unrenewed_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U unrenewed -d unrenewed_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      UNRENEWED_TEST_DATABASE_URL: postgresql://unrenewed:unrenewed@localhost:5432/unrenewed_test
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Tesseract and fonts
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends tesseract-ocr tesseract-ocr-eng fonts-liberation
+          tesseract --version | head -1
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+      - run: uv sync
+      - name: Pytest (unit, OCR and PostgreSQL integration)
+        run: uv run pytest --cov --cov-report=term --cov-report=xml -ra
+      - name: Coverage report
+        if: matrix.python == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.xml
+          retention-days: 14
+
+  package:
+    name: Build packages
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Stamp build number
+        run: python3 scripts/release.py stamp --build-number "${{ github.run_number }}" --commit "${{ github.sha }}"
+      - name: Build sdists and wheels
+        run: |
+          uv build --package unrenewed --out-dir dist
+          uv build --package unrenewed-web --out-dir dist
+          uvx twine check --strict dist/*
+      - name: Smoke-test the wheels
+        run: |
+          uv venv /tmp/wheel-env --python 3.12
+          uv pip install --python /tmp/wheel-env dist/*.whl
+          /tmp/wheel-env/bin/unrenewed --version
+          /tmp/wheel-env/bin/unrenewed --version | grep -q "build ${{ github.run_number }}"
+          /tmp/wheel-env/bin/python -c "import unrenewed_web.app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-build-${{ github.run_number }}
+          path: dist/
+          retention-days: 30
+
+  docker:
+    name: Container image
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - name: Package version
+        id: version
+        run: echo "version=$(python3 scripts/release.py version)" >> "$GITHUB_OUTPUT"
+      - name: Image tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=edge,enable=${{ github.ref == 'refs/heads/main' }}
+            type=raw,value=build-${{ github.run_number }},enable=${{ github.ref == 'refs/heads/main' }}
+            type=sha,format=short
+          labels: |
+            org.opencontainers.image.title=Unrenewed
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: unrenewed:ci
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ steps.version.outputs.version }}
+            BUILD_NUMBER=${{ github.run_number }}
+            GIT_SHA=${{ github.sha }}
+            BUILD_DATE=${{ github.event.head_commit.timestamp || github.event.repository.updated_at }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test with Docker Compose (demo data end to end)
+        env:
+          UNRENEWED_IMAGE: unrenewed:ci
+          UNRENEWED_REVIEW_TOKEN: ci-token
+        run: |
+          docker compose up -d --no-build db web
+          docker compose run --rm --no-deps pipeline unrenewed --version
+          docker compose run --rm pipeline unrenewed demo
+          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:8000/healthz | tee health.json
+          grep -q '"build_number": *"${{ github.run_number }}"' health.json
+          curl -fsS "http://127.0.0.1:8000/api/search?kind=registration&limit=3" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['total'] > 50, d; print('search ok', d['total'])"
+          curl -fsS http://127.0.0.1:8000/public-domain-day/2027 | grep -q "Public Domain Day"
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Push edge image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for tag in $(echo "${{ steps.meta.outputs.tags }}"); do
+            docker tag unrenewed:ci "$tag"
+            docker push "$tag"
+          done

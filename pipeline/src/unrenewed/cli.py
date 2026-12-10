@@ -228,11 +228,14 @@ def cmd_export(args: argparse.Namespace) -> int:
 
 
 def cmd_newly_free(args: argparse.Namespace) -> int:
-    from unrenewed.export import newly_free_markdown, newly_free_rows
+    from unrenewed.export import newly_free_from_dataset, newly_free_markdown, newly_free_rows
 
     year = args.year or as_of_date().year
-    with db.connect(args.database_url) as conn:
-        rows = newly_free_rows(conn, year)
+    if args.dataset:
+        rows = newly_free_from_dataset(Path(args.dataset), year)
+    else:
+        with db.connect(args.database_url) as conn:
+            rows = newly_free_rows(conn, year)
     if args.format == "json":
         print(json.dumps({"year": year, "published": year - 96, "works": rows}, indent=2))
     elif args.format == "csv":
@@ -312,6 +315,7 @@ def build_parser() -> argparse.ArgumentParser:
     nf.add_argument("--year", type=int, help="Public Domain Day year (default: this year)")
     nf.add_argument("--format", choices=["md", "csv", "json"], default="md")
     nf.add_argument("--site", help="base URL for record links in Markdown")
+    nf.add_argument("--dataset", help="read an exported dataset folder instead of the database")
     nf.set_defaults(func=cmd_newly_free)
     return p
 

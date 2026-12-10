@@ -1,0 +1,66 @@
+name: Public Domain Day
+
+# Every 1 January, publish the renewed songs whose 95-year term just ended,
+# built from the latest dataset release.
+on:
+  schedule:
+    - cron: "23 6 1 1 *"
+  workflow_dispatch:
+    inputs:
+      year:
+        description: "Public Domain Day year (default: this year)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      UV_FROZEN: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --no-dev
+      - name: Latest dataset
+        id: dataset
+        run: |
+          tag=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName \
+                --jq '[.[] | select(.tagName | startswith("dataset-"))][0].tagName // ""')
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [ -z "$tag" ]; then
+            echo "::notice::No dataset release yet. Run the 'Ingest catalog volumes' workflow with publish enabled."
+          fi
+      - name: Build the list
+        if: steps.dataset.outputs.tag != ''
+        env:
+          YEAR: ${{ inputs.year }}
+          SITE: ${{ vars.UNRENEWED_SITE_URL }}
+        run: |
+          year="${YEAR:-$(date +%Y)}"
+          echo "YEAR=$year" >> "$GITHUB_ENV"
+          gh release download "${{ steps.dataset.outputs.tag }}" --repo "$GITHUB_REPOSITORY" --pattern dataset.zip
+          unzip -q dataset.zip -d dataset
+          site_args=()
+          if [ -n "$SITE" ]; then site_args+=(--site "$SITE"); fi
+          uv run unrenewed newly-free --dataset dataset --year "$year" "${site_args[@]}" > "public-domain-day-$year.md"
+          uv run unrenewed newly-free --dataset dataset --year "$year" --format csv > "public-domain-day-$year.csv"
+          cat "public-domain-day-$year.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish
+        if: steps.dataset.outputs.tag != ''
+        run: |
+          tag="public-domain-day-$YEAR"
+          files=("public-domain-day-$YEAR.md" "public-domain-day-$YEAR.csv")
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" "${files[@]}" --repo "$GITHUB_REPOSITORY" --latest=false \
+              --title "Public Domain Day $YEAR" --notes-file "public-domain-day-$YEAR.md"
+          fi

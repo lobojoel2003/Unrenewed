@@ -1,0 +1,19 @@
+# Catalog of Copyright Entries music volumes for Unrenewed (CC0).
+#
+# Fill this file with `unrenewed discover`, which queries the Internet Archive's
+# copyrightrecords collection, then review it: add `sections` page ranges where
+# running heads do not mark the renewal section. Example entry:
+#
+# [[volume]]
+# id = "cce-1965-music-1"
+# title = "Catalog of Copyright Entries 1965 Music Jan-June 3D Ser Vol 19 Pt 5 Sec 1"
+# year = 1965
+# half = 1
+# series = "third"
+# source = "archive.org"
+# archive_id = "<Internet Archive identifier>"
+# default_section = "registrations"
+# sections = [{ kind = "renewals", pages = "1201-1340" }]
+#
+# Volumes can also come from any IIIF manifest (source = "iiif", manifest_url =
+# "...") or a folder of page images (source = "local", image_dir = "...").

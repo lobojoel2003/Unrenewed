@@ -81,6 +81,7 @@ def test_demo_command(fresh_db: Callable[[str], str], tesseract: None, tmp_path:
     assert (work / "demo" / "volumes.toml").exists()
     assert main(["--database-url", db_url, "export", "--out", str(tmp_path / "ds")]) == 0
     assert (tmp_path / "ds" / "datapackage.json").exists()
+    assert main(["newly-free", "--year", "2027", "--dataset", str(tmp_path / "ds")]) == 0
     assert (
         main(
             [

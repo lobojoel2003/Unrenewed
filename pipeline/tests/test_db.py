@@ -12,7 +12,12 @@ from unrenewed import db
 from unrenewed.db import queries
 from unrenewed.db.load import load_result, relink
 from unrenewed.demo import build_demo
-from unrenewed.export import export_dataset, newly_free_markdown, newly_free_rows
+from unrenewed.export import (
+    export_dataset,
+    newly_free_from_dataset,
+    newly_free_markdown,
+    newly_free_rows,
+)
 from unrenewed.ingest import read_result
 from unrenewed.verdict import Status
 
@@ -158,6 +163,12 @@ def test_export(conn: psycopg.Connection, tmp_path: Path) -> None:
     assert package["licenses"][0]["name"] == "CC0-1.0"
     first = json.loads((tmp_path / "entries.jsonl").read_text().splitlines()[0])
     assert "boxes" in first
+    assert first["is_demo"] is True
+    # The yearly list can be built from the export alone, and matches the database.
+    from_files = newly_free_from_dataset(tmp_path, 2027)
+    from_db = newly_free_rows(conn, 2027)
+    assert [r["title"] for r in from_files] == [r["title"] for r in from_db]
+    assert [r["entry_id"] for r in from_files] == [r["entry_id"] for r in from_db]
 
 
 def test_corrections_flow_and_reload(empty_db: psycopg.Connection, demo_workdir: Path) -> None:
