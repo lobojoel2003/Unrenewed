@@ -1,0 +1,30 @@
+name: Bug report
+description: Something in the pipeline or website does not work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      placeholder: |
+        1. Run `unrenewed ingest …`
+        2. Open /record/…
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: From the site footer, `/healthz` or `unrenewed --version` (e.g. 0.1.0, build 42)
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      render: text

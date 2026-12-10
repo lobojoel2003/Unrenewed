@@ -1,0 +1,34 @@
+name: OCR or parsing error
+description: An entry was misread, split wrongly or linked to the wrong renewal
+labels: [data]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Record link or id
+      description: e.g. https://…/record/1234, or the volume id and page
+    validations:
+      required: true
+  - type: textarea
+    id: printed
+    attributes:
+      label: What the scan says
+      description: Copy the entry exactly as printed.
+    validations:
+      required: true
+  - type: textarea
+    id: read
+    attributes:
+      label: What Unrenewed shows instead
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of problem
+      options:
+        - A field is misread (title, date, number, name)
+        - Two entries were merged, or one was split
+        - Renewal linked to the wrong registration, or not linked
+        - Wrong section (registration vs renewal)
+        - Verdict looks wrong
+    validations:
+      required: true

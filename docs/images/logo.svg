@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="120" viewBox="0 0 520 120" role="img" aria-labelledby="t d">
+  <title id="t">Unrenewed</title>
+  <desc id="d">An open seal around a musical note: the renewal that never closed the ring.</desc>
+  <style>
+    .mark { color: #8b3a12; }
+    .word { fill: #1c1915; font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-weight: 600; }
+    .tag { fill: #756c60; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; letter-spacing: 0.12em; }
+    @media (prefers-color-scheme: dark) {
+      .mark { color: #e39563; }
+      .word { fill: #eee7da; }
+      .tag { fill: #9c9283; }
+    }
+  </style>
+  <g class="mark" transform="translate(12 12) scale(1.5)">
+    <path d="M50.6 17.2 A25 25 0 1 0 55.8 38.5" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="27" cy="41" r="7" fill="currentColor"/>
+    <path d="M31 15h5v27h-5z" fill="currentColor"/>
+    <path d="M33 15c6 1 11 4 12 10-3-3-7-4-12-4z" fill="currentColor"/>
+  </g>
+  <text class="word" x="124" y="70" font-size="54">Unrenewed</text>
+  <text class="tag" x="127" y="98" font-size="13">US MUSIC COPYRIGHT RENEWALS · 1931–1949</text>
+</svg>
