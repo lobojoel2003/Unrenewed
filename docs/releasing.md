@@ -55,6 +55,9 @@ the stamped values.
    `ghcr.io/lobojoel2003/unrenewed`, and creates the GitHub release with the changelog section
    as notes. Versions with a suffix (`0.2.0-rc.1`) become pre-releases.
 
+   Publishing the release from GitHub's *Draft a new release* page works too: the workflow
+   finds the existing release, attaches the files and fills in its title and notes.
+
 ## Other scheduled outputs
 
 - **Dataset releases** (`dataset-YYYYMMDD-N`) come from the manual *Ingest catalog volumes*

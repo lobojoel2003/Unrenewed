@@ -32,12 +32,8 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           if [[ "$version" == *-* ]]; then echo "prerelease=true"; else echo "prerelease=false"; fi >> "$GITHUB_OUTPUT"
-      - name: Release notes from CHANGELOG.md
-        run: python3 scripts/release.py notes "${GITHUB_REF_NAME}" > notes.md
-      - uses: actions/upload-artifact@v4
-        with:
-          name: notes
-          path: notes.md
+      - name: Changelog has notes for this version
+        run: python3 scripts/release.py notes "${GITHUB_REF_NAME}" > /dev/null
 
   ci:
     name: CI
@@ -45,36 +41,6 @@ jobs:
     permissions:
       contents: read
       packages: write
-
-  dist:
-    name: Packages
-    needs: [verify, ci]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-      attestations: write
-    steps:
-      - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v6
-        with:
-          python-version: "3.12"
-      - name: Stamp build number
-        run: python3 scripts/release.py stamp --build-number "${{ github.run_number }}" --commit "${{ github.sha }}"
-      - name: Build
-        run: |
-          uv build --package unrenewed --out-dir dist
-          uv build --package unrenewed-web --out-dir dist
-          uvx twine check --strict dist/*
-          (cd dist && sha256sum * > SHA256SUMS)
-          cat dist/SHA256SUMS
-      - uses: actions/attest-build-provenance@v2
-        with:
-          subject-path: "dist/*.whl, dist/*.tar.gz"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist/
 
   image:
     name: Container image
@@ -123,22 +89,39 @@ jobs:
           push-to-registry: true
 
   publish:
-    name: GitHub release
-    needs: [verify, dist, image]
+    # Builds the packages and publishes the release in one job, after the image is
+    # pushed, so nothing has to pass between jobs as artifacts.
+    name: Packages and GitHub release
+    needs: [verify, ci, image]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
         with:
-          path: artifacts
-      - name: Create the release
+          python-version: "3.12"
+      - name: Stamp build number
+        run: python3 scripts/release.py stamp --build-number "${{ github.run_number }}" --commit "${{ github.sha }}"
+      - name: Build packages
+        run: |
+          uv build --package unrenewed --out-dir dist
+          uv build --package unrenewed-web --out-dir dist
+          uvx twine check --strict dist/*
+          (cd dist && sha256sum * > SHA256SUMS)
+          cat dist/SHA256SUMS
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: "dist/*.whl, dist/*.tar.gz"
+      - name: Create or update the release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.verify.outputs.version }}
         run: |
           {
-            cat artifacts/notes/notes.md
+            python3 scripts/release.py notes "$GITHUB_REF_NAME"
             echo
             echo "### Install"
             echo
@@ -151,10 +134,12 @@ jobs:
           flags=()
           if [ "${{ needs.verify.outputs.prerelease }}" = "true" ]; then flags+=(--prerelease); fi
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" artifacts/dist/* --clobber --repo "$GITHUB_REPOSITORY"
-            gh release edit "$GITHUB_REF_NAME" --notes-file notes.md --repo "$GITHUB_REPOSITORY"
+            # Released from the GitHub page first: attach files, set title and notes.
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$GITHUB_REF_NAME" --title "Unrenewed ${VERSION}" --notes-file notes.md \
+              --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$GITHUB_REF_NAME" artifacts/dist/* \
+            gh release create "$GITHUB_REF_NAME" dist/* \
               --repo "$GITHUB_REPOSITORY" --verify-tag \
               --title "Unrenewed ${VERSION}" --notes-file notes.md "${flags[@]}"
           fi
