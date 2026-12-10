@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, credits, fields, scan_figure %}
+{% block title %}{{ entry.title | title or "Record " ~ entry.id }}{% endblock %}
+{% block description %}{{ verdict.summary }}{% endblock %}
+{% block main %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/search">Search</a> / {{ "Renewal" if entry.kind == "renewal" else "Registration" }} {{ entry.renewal_number if entry.kind == "renewal" else entry.reg_number }}</nav>
+
+<header class="record-head">
+  <h1>{{ entry.title | title or "Untitled entry" }}{% if entry.is_demo %} <span class="tag tag--demo">demo</span>{% endif %}</h1>
+  {% if entry.credits %}<p class="credits">{{ credits(entry) }}</p>{% endif %}
+</header>
+
+<section class="verdict verdict--{{ verdict.status.tone }}" aria-labelledby="verdict-heading">
+  <div class="verdict-grid">
+    <div>
+      <p class="eyebrow">Verdict</p>
+      <h2 id="verdict-heading">{{ verdict.headline }}</h2>
+      <p class="summary">{{ verdict.summary }}</p>
+      {% if verdict.reasons %}
+      <h3 class="visually-hidden">Reasons</h3>
+      <ul class="reasons">{% for r in verdict.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+      {% endif %}
+    </div>
+    <aside class="verdict-side">
+      {{ badge(verdict) }}
+      {% if verdict.free_since %}<p class="when"><span>Free since</span><b>{{ verdict.free_since }}</b></p>
+      {% elif verdict.free_on %}<p class="when"><span>Free on</span><b>{{ verdict.free_on.year }}</b><span>1 January</span></p>{% endif %}
+      <p class="small muted">As of {{ today | longdate }}. This explains the catalog record; it is not legal advice.</p>
+    </aside>
+  </div>
+</section>
+
+<div class="record-grid">
+  <div>
+    <section class="card" aria-labelledby="orig-heading">
+      <p class="eyebrow">{{ "Renewal entry" if entry.kind == "renewal" else "Original registration" }}</p>
+      <h2 id="orig-heading" class="visually-hidden">Parsed record</h2>
+      {{ fields(entry) }}
+      <details>
+        <summary class="small">Text as read{% if entry.text != entry.ocr_text %} (proofread){% endif %}</summary>
+        <pre class="ocr">{{ entry.text }}</pre>
+        {% if entry.text != entry.ocr_text %}<p class="small muted">OCR output before proofreading:</p><pre class="ocr">{{ entry.ocr_text }}</pre>{% endif %}
+      </details>
+      <div class="actions">
+        <a class="btn btn--small" href="/proofread/{{ entry.id }}">Suggest a correction</a>
+        <a class="btn btn--small" href="/api/record/{{ entry.id }}">JSON</a>
+      </div>
+      {% if pending_corrections %}<p class="small muted">{{ pending_corrections }} correction{{ "s" if pending_corrections != 1 }} waiting for review.</p>{% endif %}
+    </section>
+
+    <section class="card" aria-labelledby="renewal-heading">
+      <p class="eyebrow">Renewal search</p>
+      <h2 id="renewal-heading" class="visually-hidden">Renewal search</h2>
+      {% if entry.kind == "renewal" %}
+        <p>This is a renewal. It renews <span class="mono">{{ entry.reg_number or "an unreadable number" }}</span> of {{ entry.reg_date | longdate }}.</p>
+        {% for row, scan in linked %}
+        <div class="linked">
+          <h4><a href="/record/{{ row.id }}">Original registration: {{ row.title | title }}</a></h4>
+          <p class="small muted">{{ row.reg_number }}, {{ row.reg_date | longdate }} · matched by {{ row.method }}{% if row.score < 1 %} ({{ (row.score * 100) | round | int }}%){% endif %}</p>
+          {{ scan_figure(scan, "Scan of the original registration", "Registration") }}
+        </div>
+        {% else %}
+        <p class="small muted">The original registration is not in the processed volumes.</p>
+        {% endfor %}
+      {% elif view.expected_years %}
+        <p>A renewal had to be filed in the 28th year after {{ "registration" if entry.reg_class == "EU" else "publication" }}, so it would appear in these volumes:</p>
+        <ul class="renewal-years">
+          {% for cv in view.coverage %}
+          <li>
+            <span><strong>{{ cv.year }}</strong> renewals{% if cv.processed %} <span class="muted small">· {{ cv.entries | thousands }} entries searched</span>{% endif %}</span>
+            {% if not cv.processed %}<span class="badge badge--maybe">not processed yet</span>
+            {% elif cv.year in found_years %}<span class="badge badge--protected">renewal found</span>
+            {% else %}<span class="badge badge--free">no renewal</span>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% for row, scan in linked %}
+        <div class="linked">
+          <h4><a href="/record/{{ row.id }}">Renewal {{ row.renewal_number }}</a>, {{ row.renewal_date | longdate }}</h4>
+          <p class="small muted">Renewed by {{ row.claimant_text or "unknown" }} · matched by {{ row.method }}{% if row.score < 1 %} ({{ (row.score * 100) | round | int }}%){% endif %}</p>
+          {{ scan_figure(scan, "Scan of the renewal entry", "Renewal") }}
+        </div>
+        {% endfor %}
+        {% if view.near %}
+        <div class="linked">
+          <h4>Possible matches to compare</h4>
+          <p class="small muted">Renewals in those volumes with a similar title. They do not cite this registration's number.</p>
+          <ul>
+            {% for n in view.near %}
+            <li>{% if n.entry_id %}<a href="/record/{{ n.entry_id }}">{{ n.title | title }}</a>{% else %}{{ n.title | title }}{% endif %} <span class="mono small">{{ n.number or "" }}</span> <span class="muted small">{{ (n.similarity * 100) | round | int }}% alike</span></li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      {% else %}
+        <p class="muted">No date could be read, so the renewal years are unknown.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <div>
+    <section class="card" aria-labelledby="scan-heading">
+      <p class="eyebrow">The catalog page</p>
+      <h2 id="scan-heading" class="visually-hidden">Scanned catalog page</h2>
+      {% for scan in scans %}
+        {{ scan_figure(scan, "Scan of this entry as printed in the catalog", "This entry") }}
+      {% endfor %}
+      {% if scans %}
+      {% set s = scans[0] %}
+      <div class="viewer-wrap">
+        <div class="viewer-controls" role="group" aria-label="Scan viewer controls">
+          <button type="button" data-viewer-for="viewer-main" data-viewer-action="in" aria-label="Zoom in">+</button>
+          <button type="button" data-viewer-for="viewer-main" data-viewer-action="out" aria-label="Zoom out">−</button>
+          <button type="button" data-viewer-for="viewer-main" data-viewer-action="entry" aria-label="Back to the entry">◎</button>
+          <button type="button" data-viewer-for="viewer-main" data-viewer-action="home" aria-label="Whole page">⤢</button>
+        </div>
+        <div id="viewer-main" class="viewer" data-iiif="{{ s.info_url }}" data-boxes='{{ s.boxes | map("list") | list | tojson }}' role="img" aria-label="Zoomable scan of {{ s.page_name }} with this entry highlighted"></div>
+      </div>
+      <p class="small muted">Drag to pan, scroll or pinch to zoom. The highlighted box is the entry parsed above.{% if s.external %} Scan served by the Internet Archive's IIIF service.{% endif %}</p>
+      {% else %}
+      <p class="muted">No scan is linked to this entry.</p>
+      {% endif %}
+    </section>
+
+    {% if verdict.warnings %}
+    <section class="card" aria-labelledby="warn-heading">
+      <p class="eyebrow">Before you rely on it</p>
+      <h2 id="warn-heading" class="visually-hidden">Warnings</h2>
+      {% for w in verdict.warnings %}
+      <div class="callout{% if w.code in ('uraa-restoration',) %} callout--danger{% elif w.code in ('ocr-confidence', 'arrangement', 'film-or-show', 'collection') %} callout--warn{% endif %}">
+        <h3>{{ w.title }}</h3>
+        <p>{{ w.text }}</p>
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/vendor/openseadragon/openseadragon.min.js?v=6.1.1" defer></script>
+<script src="/static/js/viewer.js?v={{ build.version }}" defer></script>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_macros.html" import fields %}
+{% block title %}Proofread: {{ entry.title | title or "entry " ~ entry.id }}{% endblock %}
+{% block main %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/proofread">Proofread</a> / <a href="/record/{{ entry.id }}">{{ entry.title | title or "Entry " ~ entry.id }}</a></nav>
+<header class="record-head">
+  <h1>Make the text match the scan</h1>
+  <p class="lede">Copy what is printed, including punctuation and abbreviations such as <span class="mono">w</span> (words), <span class="mono">m</span> (music), <span class="mono">©</span>, dates like <span class="mono">15Nov38</span> and numbers like <span class="mono">EP89964</span>. Don't modernise spelling.</p>
+</header>
+
+{% if error %}<div class="notice notice--error" role="alert">{{ error }}</div>{% endif %}
+
+<div class="editor">
+  <div>
+    {% for scan in scans %}
+    <figure class="scan">
+      <img src="{{ scan.crop_url(1100, 700) }}" alt="Scan of the entry to transcribe">
+      <figcaption><span>{{ scan.page_name }}</span><a href="{{ scan.page_url() }}">Whole page</a></figcaption>
+    </figure>
+    {% endfor %}
+    {% if entry.kind == "renewal" %}
+    <div class="callout"><h3>Renewal entries</h3><p>Title and credits, then <span class="mono">© date; original number</span>, then the claimants with their basis code such as (A) author, (W) widow, (C) child, (E) executor, (PWH) employer for hire, then the renewal date and <span class="mono">R</span> number.</p></div>
+    {% else %}
+    <div class="callout"><h3>Registration entries</h3><p>Title; credits. <span class="mono">©</span> claimant; date; number. Older volumes print the date first and the number as <span class="mono">E pub. 12345</span>.</p></div>
+    {% endif %}
+  </div>
+  <div>
+    <form method="post" action="/proofread/{{ entry.id }}" class="card">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="hp" aria-hidden="true"><label>Leave empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <div class="form-field">
+        <label for="text">Entry text</label>
+        <textarea id="text" name="text" required maxlength="2000" spellcheck="false">{{ text }}</textarea>
+        <span class="hint">Line breaks don't matter. Join words split by a hyphen at the end of a line.</span>
+      </div>
+      <div class="form-field">
+        <label for="note">Note for the reviewer <span class="muted">(optional)</span></label>
+        <input id="note" name="note" maxlength="500" value="{{ note or '' }}" placeholder="e.g. the date is 24Apr39, OCR read 24A pr39">
+      </div>
+      <div class="form-field">
+        <label for="name">Your name or handle <span class="muted">(optional, shown to reviewers)</span></label>
+        <input id="name" name="name" maxlength="80" value="{{ name or '' }}" autocomplete="nickname">
+      </div>
+      <div class="actions">
+        <button class="btn" type="submit" name="action" value="preview">Preview fields</button>
+        <button class="btn btn--primary" type="submit" name="action" value="submit">Submit for review</button>
+      </div>
+    </form>
+
+    {% if preview %}
+    <section class="card" aria-labelledby="preview-heading">
+      <h2 id="preview-heading">How your text parses</h2>
+      <dl class="fields">
+        <dt>Title</dt><dd>{{ preview.title or "—" }}</dd>
+        <dt>Credits</dt><dd>{{ preview.authors or "—" }}</dd>
+        <dt>Claimant</dt><dd>{{ preview.claimant_text or "—" }}</dd>
+        <dt>Number</dt><dd class="mono">{{ preview.reg_number or "—" }}</dd>
+        <dt>Date</dt><dd>{{ preview.reg_date | longdate }}</dd>
+        {% if entry.kind == "renewal" %}
+        <dt>Renewal</dt><dd class="mono">{{ preview.renewal_number or "—" }}</dd>
+        <dt>Renewed on</dt><dd>{{ preview.renewal_date | longdate }}</dd>
+        {% endif %}
+      </dl>
+      {% if preview.issues %}<p class="why small">Still missing: {{ preview.issues | join(", ") }}</p>{% else %}<p class="small ok-text">All fields found.</p>{% endif %}
+    </section>
+    {% else %}
+    <section class="card" aria-labelledby="current-heading">
+      <h2 id="current-heading">What was read</h2>
+      {{ fields(entry) }}
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

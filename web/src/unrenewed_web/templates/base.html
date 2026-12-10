@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Find 1931–1949 songs whose copyright was never renewed{% endblock %} · Unrenewed</title>
+  <meta name="description" content="{% block description %}Search US music copyright registrations and renewals from 1931 to 1949, see the scanned catalog pages, and get a plain verdict on whether a song is in the public domain.{% endblock %}">
+  <meta name="color-scheme" content="light dark">
+  <meta name="generator" content="Unrenewed {{ build.version }}">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/site.css?v={{ build.version }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  {% if has_demo %}
+  <div class="demo-banner" role="note">
+    <strong>DEMO DATA.</strong> This instance holds invented records on synthetic scans, made to test the software. They are not real Catalog of Copyright Entries records.
+  </div>
+  {% endif %}
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/" aria-label="Unrenewed home">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M50.6 17.2 A25 25 0 1 0 55.8 38.5" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="27" cy="41" r="7" fill="currentColor"/><path d="M31 15h5v27h-5z" fill="currentColor"/><path d="M33 15c6 1 11 4 12 10-3-3-7-4-12-4z" fill="currentColor"/></svg>
+        <span>Unrenewed <small>US music, 1931–1949</small></span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        {% set links = [("search", "/search", "Search"), ("pdday", "/public-domain-day", "Public Domain Day"), ("proofread", "/proofread", "Proofread"), ("coverage", "/coverage", "Coverage"), ("about", "/about", "How it works")] %}
+        {% for key, href, label in links %}
+        <a href="{{ href }}"{% if nav == key or (key == "search" and nav == "record") or (key == "proofread" and nav == "review") %} aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      {% block main %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p><strong>Unrenewed</strong> reads the US Copyright Office's <em>Catalog of Copyright Entries</em> so anyone can check whether a 1931–1949 song's copyright was renewed. Verdicts are explanations, not legal advice: check the scans, and ask a lawyer for anything that matters.</p>
+        <p class="build">v{{ build.version }}{% if build.build_number %} · build {{ build.build_number }}{% endif %}{% if build.short_commit %} · <a href="https://github.com/lobojoel2003/Unrenewed/commit/{{ build.commit }}">{{ build.short_commit }}</a>{% endif %}</p>
+      </div>
+      <div>
+        <h2>Project</h2>
+        <ul>
+          <li><a href="/about">How verdicts work</a></li>
+          <li><a href="/data">Download the data (CC0)</a></li>
+          <li><a href="/api/docs">API</a></li>
+          <li><a href="https://github.com/lobojoel2003/Unrenewed">Source code</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Licences</h2>
+        <ul>
+          <li>Data: CC0 (US government records)</li>
+          <li>Pipeline: Apache 2.0</li>
+          <li>Website: AGPL 3.0</li>
+          <li>{% if reviewer %}<form method="post" action="/review/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn--small" type="submit">Sign out of review</button></form>{% else %}<a href="/review">Reviewer sign-in</a>{% endif %}</li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}How it works{% endblock %}
+{% block main %}
+<article class="prose">
+  <p class="eyebrow">Method</p>
+  <h1>How Unrenewed reaches a verdict</h1>
+  <p class="lede">US works published from 1931 to 1963 kept their copyright only if someone filed a renewal in the 28th year. A 1961 Copyright Office study found fewer than 15% of registered copyrights were renewed. For music published 1931–1949, the renewals were filed from 1958 to 1977 and exist only as scanned pages of the <em>Catalog of Copyright Entries</em>. Unrenewed reads those pages.</p>
+
+  <h2>The rules</h2>
+  <table>
+    <thead><tr><th>Situation</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Published 95 or more calendar years ago</td><td>Public domain, renewed or not</td></tr>
+      <tr><td>Published in the US 1931–1949, no renewal in the 27th–28th year volumes</td><td>Likely public domain since the 28th year</td></tr>
+      <tr><td>Renewal found</td><td>In copyright until 31 December of the 95th year</td></tr>
+      <tr><td>Published abroad (<span class="mono">EF</span>, <span class="mono">E for.</span>), not renewed</td><td>Probably restored on 1 January 1996 (URAA)</td></tr>
+      <tr><td>Renewal volumes not processed, similar title renewed, or unreadable entry</td><td>Needs a closer look</td></tr>
+      <tr><td>Published 1950–1963</td><td>Outside this catalog: renewals from 1978 on are in the Copyright Office's online records</td></tr>
+      <tr><td>Published 1964–1977</td><td>Renewed automatically: in copyright for 95 years</td></tr>
+    </tbody>
+  </table>
+
+  <h2>What “likely” means</h2>
+  <p>The verdict is only as good as the catalog and its reading. A renewal could be misprinted, filed under another title, or hidden by an OCR error. That is why every record shows the scan beside the parsed fields, lists the volumes searched, and offers similar titles to compare. Proofread entries carry a <span class="tag tag--ok">proofread</span> mark.</p>
+
+  <h2>What a verdict does not cover</h2>
+  <ul>
+    <li><strong>Recordings.</strong> Sound recordings are separate copyrights. Under the Music Modernization Act, recordings first published 1923–1946 are protected for 100 years, 1947–1956 for 110 years, and those from 1957 to 14 February 1972 until 15 February 2067.</li>
+    <li><strong>Later arrangements and editions.</strong> A new arrangement, edition, translation or lyric can have its own copyright. Work from an original-era copy or make your own arrangement.</li>
+    <li><strong>Foreign works.</strong> Works first published abroad by non-US authors were mostly restored in 1996 even if never renewed.</li>
+    <li><strong>Other countries.</strong> This is about US copyright only.</li>
+    <li><strong>Unregistered songs.</strong> A song published with a notice but never registered would not appear here. Its renewal would have required a registration, so absence here is not proof either way.</li>
+  </ul>
+  <p>None of this is legal advice. For anything with money or a performance licence at stake, ask a lawyer.</p>
+
+  <h2>How the data is made</h2>
+  <ol>
+    <li>Page images come from the Internet Archive's scans through the IIIF Image API.</li>
+    <li>Tesseract OCR reads each page; layout analysis finds columns, running heads and the hanging-indented entries.</li>
+    <li>A parser pulls out titles, credits, claimants, dates and registration numbers, and flags anything it could not read.</li>
+    <li>Renewals are linked to registrations by the original registration number they cite, with title and date as a fallback.</li>
+    <li>Volunteers proofread flagged entries; reviewers accept corrections, which re-parse the entry and update verdicts.</li>
+  </ol>
+
+  <h2>Licences</h2>
+  <p>The catalog is a US government work, and the dataset is dedicated to the public domain under CC0. The pipeline is Apache 2.0 and this website AGPL 3.0. The source is on <a href="https://github.com/lobojoel2003/Unrenewed">GitHub</a>.</p>
+</article>
+{% endblock %}

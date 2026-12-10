@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block main %}
+<div class="empty">
+  <p class="eyebrow">Error {{ status }}</p>
+  <h1>{{ heading }}</h1>
+  {% if detail %}<p>{{ detail }}</p>{% endif %}
+  <p><a class="btn" href="/">Home</a> <a class="btn btn--primary" href="/search">Search</a></p>
+</div>
+{% endblock %}

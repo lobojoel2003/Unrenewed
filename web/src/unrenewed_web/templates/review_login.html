@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Reviewer sign-in{% endblock %}
+{% block main %}
+<div class="prose">
+  <h1>Reviewer sign-in</h1>
+  {% if disabled %}
+  <p>Reviewing is switched off on this server. An administrator enables it by setting <span class="mono">UNRENEWED_REVIEW_TOKEN</span>.</p>
+  {% else %}
+  <p>Reviewers accept or reject proofreading corrections. Enter the reviewer token you were given.</p>
+  {% if error %}<div class="notice notice--error" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" action="/review/login" class="card">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="form-field">
+      <label for="token">Reviewer token</label>
+      <input id="token" name="token" type="password" required autocomplete="current-password">
+    </div>
+    <button class="btn btn--primary" type="submit">Sign in</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

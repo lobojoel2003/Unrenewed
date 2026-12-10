@@ -1,0 +1,50 @@
+{% macro badge(verdict) -%}
+<span class="badge badge--{{ verdict.status.tone }}">{{ verdict.status.label }}</span>
+{%- endmacro %}
+
+{% macro credits(entry) -%}
+{% set roles = {"w": "words", "m": "music", "w&m": "words & music", "arr": "arranged by", "by": "by", "tr": "translated by"} %}
+{% for c in entry.credits or [] %}{{ roles.get(c.role, c.role) }} {{ c.name }}{% if not loop.last %} · {% endif %}{% endfor %}
+{%- endmacro %}
+
+{% macro reg_label(cls) -%}
+{{ {"EP": "published in the US", "EU": "registered unpublished", "EF": "published abroad"}.get(cls, "") }}
+{%- endmacro %}
+
+{% macro fields(entry) %}
+<dl class="fields">
+  <dt>Title as printed</dt><dd>{{ entry.title or "—" }}</dd>
+  {% if entry.credits %}<dt>Credits</dt><dd>{{ credits(entry) }}</dd>{% endif %}
+  {% if entry.kind == "registration" %}
+  <dt>Claimant</dt><dd>{{ entry.claimant_text or "—" }}</dd>
+  <dt>{{ "Registered" if entry.reg_class == "EU" else "Published" }}</dt><dd>{{ entry.reg_date | longdate }}</dd>
+  <dt>Registration</dt><dd><span class="mono">{{ entry.reg_number or "unreadable" }}</span>{% if entry.reg_class %} <span class="muted">· {{ reg_label(entry.reg_class) }}</span>{% endif %}</dd>
+  {% else %}
+  <dt>Renews</dt><dd><span class="mono">{{ entry.reg_number or "unreadable" }}</span> of {{ entry.reg_date | longdate }}</dd>
+  <dt>Renewal</dt><dd><span class="mono">{{ entry.renewal_number or "unreadable" }}</span>, {{ entry.renewal_date | longdate }}</dd>
+  <dt>Renewed by</dt><dd>{% for c in entry.claimants or [] %}{{ c.name }}{% if c.relation %} <abbr class="muted" title="{{ relation_names.get(c.relation, 'basis of claim') }}">({{ c.relation }})</abbr>{% endif %}{% if not loop.last %}, {% endif %}{% else %}—{% endfor %}</dd>
+  {% endif %}
+  {% if entry.is_arrangement %}<dt>Note</dt><dd>Arrangement</dd>{% endif %}
+  <dt>Source</dt><dd>{{ entry.volume_title }}{% if entry.page_label %}, page {{ entry.page_label }}{% endif %}{% if entry.is_demo %} <span class="tag tag--demo">demo</span>{% endif %}</dd>
+  <dt>Checked</dt><dd>{% if entry.verified %}<span class="tag tag--ok">proofread</span>{% elif entry.needs_review %}machine-read, <a href="/proofread/{{ entry.id }}">needs proofreading</a>{% else %}machine-read{% endif %}</dd>
+</dl>
+{% endmacro %}
+
+{% macro scan_figure(scan, alt, caption="") %}
+{% if scan %}
+<figure class="scan">
+  <img src="{{ scan.crop_url() }}" alt="{{ alt }}" loading="lazy" decoding="async">
+  <figcaption><span>{{ caption or "Scan" }}, {{ scan.page_name }}</span><a href="{{ scan.page_url() }}">Whole page</a></figcaption>
+</figure>
+{% endif %}
+{% endmacro %}
+
+{% macro pager(request, page, pages) %}
+{% if pages > 1 %}
+<nav class="pager" aria-label="Pages">
+  {% if page > 1 %}<a class="btn btn--small" rel="prev" href="{{ request.url.include_query_params(page=page - 1) }}">← Previous</a>{% endif %}
+  <span>Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a class="btn btn--small" rel="next" href="{{ request.url.include_query_params(page=page + 1) }}">Next →</a>{% endif %}
+</nav>
+{% endif %}
+{% endmacro %}

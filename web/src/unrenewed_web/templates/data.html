@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Data{% endblock %}
+{% block main %}
+<article class="prose">
+  <p class="eyebrow">Open data, CC0</p>
+  <h1>Download the data</h1>
+  <p class="lede">Every parsed entry and every renewal link, free to reuse without conditions. The catalog is a US government record; the dataset is dedicated to the public domain under CC0 1.0.</p>
+  {% if has_demo %}<div class="notice" role="note"><strong>Demo data:</strong> this instance holds invented records. Real datasets are attached to the project's GitHub releases.</div>{% endif %}
+  <table>
+    <thead><tr><th>File</th><th>Contents</th><th class="num">Rows</th></tr></thead>
+    <tbody>
+      <tr><td><a href="/data/entries.csv">entries.csv</a></td><td>Registrations and renewals with parsed fields and text</td><td class="num">{{ (stats.registrations + stats.renewals) | thousands }}</td></tr>
+      <tr><td><a href="/data/links.csv">links.csv</a></td><td>Renewal → registration links with method and score</td><td class="num">—</td></tr>
+    </tbody>
+  </table>
+  <p>For the full export with page boxes, parsed credits and a <a href="https://specs.frictionlessdata.io/data-package/">Frictionless data package</a> descriptor, run <span class="mono">unrenewed export</span>.</p>
+  <h2>API</h2>
+  <p>JSON endpoints are documented at <a href="/api/docs">/api/docs</a>: search with verdicts, single records with their renewal search, and Public Domain Day lists. Scans of locally stored pages are served through a IIIF Image API at <span class="mono">/iiif/&lt;page&gt;/info.json</span>.</p>
+</article>
+{% endblock %}

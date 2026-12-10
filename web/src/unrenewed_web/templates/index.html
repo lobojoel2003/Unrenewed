@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Find 1931–1949 songs whose copyright was never renewed{% endblock %}
+{% block main %}
+<section class="hero">
+  <div>
+    <p class="eyebrow">US music copyright renewals, 1958–1977</p>
+    <h1>Is that 1938 song <em>free to use?</em></h1>
+    <p class="lede">US songs published from 1931 to 1949 kept their copyright only if someone renewed it 28 years later. Most never were. Search a title, a composer or a registration number to see the original entry, the renewal search and a plain verdict, each next to the scanned catalog page.</p>
+    <form class="searchbar" action="/search" method="get" role="search">
+      <label class="visually-hidden" for="q">Title, name or registration number</label>
+      <input id="q" type="search" name="q" placeholder="Title, composer, lyricist or EP12345" autocomplete="off" autofocus>
+      <button class="btn btn--primary" type="submit">Search</button>
+    </form>
+    {% if samples %}
+    <div class="chips" aria-label="Example searches">
+      <span class="muted small">Try:</span>
+      {% for t in samples %}<a class="chip" href="/search?q={{ t | title | urlencode }}">{{ t | title }}</a>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  <figure class="specimen" aria-label="How an entry reads">
+    <p class="label">Registration, 1938</p>
+    <p class="hang">ALONG THE TRAIL; w Ann Doe, m Ben Roe. © Lantern Music Co.; 15Nov38; EP89964.</p>
+    <p class="label">Renewals searched: 1965 and 1966</p>
+    <p class="hang muted">No renewal cites EP89964.</p>
+    <span class="stamp">Likely public domain</span>
+  </figure>
+</section>
+
+<div class="stats" role="list">
+  <div class="stat" role="listitem"><b>{{ stats.registrations | thousands }}</b><span>registrations read</span></div>
+  <div class="stat" role="listitem"><b>{{ stats.renewals | thousands }}</b><span>renewals read</span></div>
+  <div class="stat" role="listitem"><b>{{ stats.pages | thousands }}</b><span>catalog pages</span></div>
+  <div class="stat" role="listitem"><b>{{ stats.verified | thousands }}</b><span>entries proofread</span></div>
+</div>
+
+<section class="pdday" aria-labelledby="pd-heading">
+  <div class="big">{{ pd_year }}<small>Public Domain Day</small></div>
+  <div>
+    <h2 id="pd-heading" class="visually-hidden">Public Domain Day {{ pd_year }}</h2>
+    {% if pd_days > 0 %}
+    <p>In <strong>{{ pd_days }} day{{ "s" if pd_days != 1 }}</strong>, on 1 January {{ pd_year }}, every US copyright from {{ pd_year - 96 }} expires, including {{ pd_count }} renewed song{{ "s" if pd_count != 1 }} in this database. Unrenewed songs from {{ pd_year - 96 }} have been free since {{ pd_year - 68 }}.</p>
+    {% else %}
+    <p>On 1 January {{ pd_year }} every US copyright from {{ pd_year - 96 }} expired, including {{ pd_count }} renewed song{{ "s" if pd_count != 1 }} in this database.</p>
+    {% endif %}
+  </div>
+  <a class="btn" href="/public-domain-day/{{ pd_year }}">See the list</a>
+</section>
+
+<section class="section" aria-labelledby="how">
+  <h2 id="how">How a verdict is reached</h2>
+  <div class="steps">
+    <div class="card">
+      <h3>The registration</h3>
+      <p>Each song's registration in the <em>Catalog of Copyright Entries</em> gives its publication date and number. The parsed record sits beside the scan so you can check every field.</p>
+    </div>
+    <div class="card">
+      <h3>The renewal search</h3>
+      <p>A renewal had to be filed in the 28th year. For a 1938 song that means the 1965 and 1966 volumes. Renewals cite the original number, so a match is exact.</p>
+    </div>
+    <div class="card">
+      <h3>The verdict, with reasons</h3>
+      <p>No renewal means the copyright ended after 28 years, with warnings for foreign works restored in 1996, later arrangements and recordings, which are separate rights.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="help">
+  <h2 id="help">Help read the catalog</h2>
+  <p class="lede">OCR misreads old type. {{ stats.to_review | thousands }} entries are waiting for someone to compare the machine-read text with the scan. It takes a minute and needs no account.</p>
+  <p><a class="btn btn--primary" href="/proofread">Open the proofreading queue</a> <a class="btn" href="/coverage">See which volumes are done</a></p>
+</section>
+{% endblock %}

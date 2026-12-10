@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, credits, pager %}
+{% block title %}{% if q %}“{{ q }}”: search{% else %}Search{% endif %}{% endblock %}
+{% block main %}
+<div class="search-head">
+  <div>
+    <h1>Search the catalog</h1>
+    <p class="muted">Registrations of 1931–1949 musical compositions and the renewals filed for them.</p>
+  </div>
+</div>
+
+<form action="/search" method="get" role="search">
+  <div class="searchbar">
+    <label class="visually-hidden" for="q">Title, name or registration number</label>
+    <input id="q" type="search" name="q" value="{{ q }}" placeholder="Title, composer, lyricist or EP12345" autocomplete="off">
+    <button class="btn btn--primary" type="submit">Search</button>
+  </div>
+  <div class="filters">
+    <label>Record
+      <select name="kind">
+        <option value="">All</option>
+        <option value="registration"{% if kind == "registration" %} selected{% endif %}>Registrations</option>
+        <option value="renewal"{% if kind == "renewal" %} selected{% endif %}>Renewals</option>
+      </select>
+    </label>
+    <label>Published from
+      <input type="number" name="from" min="1900" max="1977" value="{{ year_from or '' }}" placeholder="1931">
+    </label>
+    <label>to
+      <input type="number" name="to" min="1900" max="1977" value="{{ year_to or '' }}" placeholder="1949">
+    </label>
+    <label>Renewed?
+      <select name="renewed">
+        <option value="">Either</option>
+        <option value="no"{% if renewed == "no" %} selected{% endif %}>Not renewed</option>
+        <option value="yes"{% if renewed == "yes" %} selected{% endif %}>Renewed</option>
+      </select>
+    </label>
+    <button class="btn btn--small" type="submit">Apply</button>
+    {% if filtered %}<a class="btn btn--small" href="/search?q={{ q | urlencode }}">Clear filters</a>{% endif %}
+  </div>
+</form>
+
+{% if result.rows %}
+<p class="muted" aria-live="polite">{{ result.total | thousands }} record{{ "s" if result.total != 1 }}{% if q %} for “{{ q }}”{% endif %}{% if result.exact_number %}, matching number {{ result.exact_number }}{% endif %}.</p>
+<ol class="results">
+  {% for r in result.rows %}
+  {% set v = verdicts[r.id] %}
+  {% set scan = scans[r.id] %}
+  <li class="result">
+    {% if scan %}<a class="thumb" href="/record/{{ r.id }}" tabindex="-1" aria-hidden="true"><img src="{{ scan.crop_url(480, 200) }}" alt="" loading="lazy" decoding="async"></a>{% else %}<span></span>{% endif %}
+    <div>
+      <h3><a href="/record/{{ r.id }}">{{ r.title | title or "Untitled entry" }}</a>{% if r.is_demo %} <span class="tag tag--demo">demo</span>{% endif %}</h3>
+      <p class="meta">
+        {% if r.kind == "renewal" %}Renewal <span class="mono">{{ r.renewal_number or "?" }}</span> ({{ r.renewal_date | shortdate }}) of <span class="mono">{{ r.reg_number or "?" }}</span>{% else %}<span class="mono">{{ r.reg_number or "number unreadable" }}</span>, {{ r.reg_date | shortdate }}{% endif %}
+        {% if r.credits %} · {{ credits(r) }}{% endif %}
+      </p>
+      <p class="summary">{{ v.summary }}</p>
+    </div>
+    <div>{{ badge(v) }}</div>
+  </li>
+  {% endfor %}
+</ol>
+{{ pager(request, page, pages) }}
+{% elif q or filtered %}
+<div class="empty">
+  <h2>No records found</h2>
+  <p>Try fewer words, another spelling, or the registration number. OCR may have misread the title: searches also match similar spellings.</p>
+  <p>Nothing turning up for a 1931–1949 song can also mean its volume has not been processed yet: see <a href="/coverage">coverage</a>.</p>
+</div>
+{% else %}
+<div class="empty">
+  <h2>Search by title, name or number</h2>
+  <p>Words match anywhere in the title, credits and claimant. Numbers such as <span class="mono">EP89964</span>, <span class="mono">E pub. 89964</span> or <span class="mono">R374512</span> find the exact entry.</p>
+</div>
+{% endif %}
+{% endblock %}

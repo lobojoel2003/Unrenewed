@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Public Domain Day {{ year }}{% endblock %}
+{% block description %}Renewed US songs from {{ pub_year }} that enter the public domain on 1 January {{ year }}.{% endblock %}
+{% block main %}
+<section class="pd-hero">
+  <p class="eyebrow">Public Domain Day</p>
+  <span class="year">{{ year }}</span>
+  {% if days > 0 %}
+  <p class="countdown">{{ days }} day{{ "s" if days != 1 }} to go</p>
+  <p>On 1 January {{ year }} every US copyright from {{ pub_year }} expires. These songs from {{ pub_year }} were renewed in {{ pub_year + 27 }}–{{ pub_year + 28 }} and so kept their copyright for the full 95 years. They become free that morning. Songs from {{ pub_year }} that were never renewed have been free since {{ pub_year + 28 }}.</p>
+  {% else %}
+  <p>On 1 January {{ year }} every US copyright from {{ pub_year }} expired. These songs from {{ pub_year }} were renewed in {{ pub_year + 27 }}–{{ pub_year + 28 }} and kept their copyright for the full 95 years. They are free now. Songs from {{ pub_year }} that were never renewed have been free since {{ pub_year + 28 }}.</p>
+  {% endif %}
+  <p><a class="btn btn--small" href="/public-domain-day/{{ year }}.md">Markdown</a> <a class="btn btn--small" href="/api/public-domain-day/{{ year }}">JSON</a></p>
+</section>
+
+{% if is_demo %}<div class="notice" role="note"><strong>Demo data:</strong> the songs below are invented records used to test this page.</div>{% endif %}
+
+{% if rows %}
+<h2>{{ rows | length }} renewed song{{ "s" if rows | length != 1 }} from {{ pub_year }}</h2>
+<ul class="freed">
+  {% for r in rows %}
+  <li>
+    <h3><a href="/record/{{ r.entry_id }}">{{ r.title }}</a>{% if r.demo %} <span class="tag tag--demo">demo</span>{% endif %}</h3>
+    {% if r.authors %}<p>{{ r.authors }}</p>{% endif %}
+    <p>Published {{ r.published }} · <span class="mono">{{ r.registration }}</span> · renewed {{ r.renewed_on }} (<span class="mono">{{ r.renewal }}</span>)</p>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty">
+  <h2>No renewals from {{ pub_year }} processed yet</h2>
+  <p>The renewal volumes for {{ pub_year + 27 }} and {{ pub_year + 28 }} are not in the database. See <a href="/coverage">coverage</a>.</p>
+</div>
+{% endif %}
+
+<nav class="year-nav" aria-label="Other years">
+  {% for y in years %}<a href="/public-domain-day/{{ y }}"{% if y == year %} aria-current="page"{% endif %}>{{ y }}</a>{% endfor %}
+</nav>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager %}
+{% block title %}Proofread{% endblock %}
+{% block main %}
+{% if thanks %}<div class="notice notice--ok" role="status">Thank you. Your correction is waiting for a reviewer, and the entry has left the queue meanwhile.</div>{% endif %}
+<header class="record-head">
+  <p class="eyebrow">Proofreading queue</p>
+  <h1>Compare the text with the scan</h1>
+  <p class="lede">These entries were hard for OCR or did not parse cleanly. Fix what the machine misread: a date, a number, a misspelt name. Each fix is checked by a reviewer before it changes a verdict.</p>
+</header>
+<p class="muted">{{ total | thousands }} entr{{ "ies" if total != 1 else "y" }} waiting · {{ stats.pending | thousands }} correction{{ "s" if stats.pending != 1 }} under review · {{ stats.verified | thousands }} proofread so far</p>
+
+{% if rows %}
+<ul class="tasks">
+  {% for r, scan in rows %}
+  <li class="card task">
+    {% if scan %}<img src="{{ scan.crop_url(640, 260) }}" alt="Scan of the entry" loading="lazy">{% endif %}
+    <pre class="ocr">{{ r.text }}</pre>
+    {% if r.issues %}<p class="why">{{ r.issues | join(" · ") | capitalize }}</p>{% else %}<p class="why">Some words were hard to read</p>{% endif %}
+    <div><a class="btn btn--small btn--primary" href="/proofread/{{ r.id }}">Proofread this entry</a></div>
+  </li>
+  {% endfor %}
+</ul>
+{{ pager(request, page, pages) }}
+{% else %}
+<div class="empty">
+  <h2>The queue is empty</h2>
+  <p>Every machine-read entry that needed a look has been checked or is waiting for review.</p>
+</div>
+{% endif %}
+{% endblock %}

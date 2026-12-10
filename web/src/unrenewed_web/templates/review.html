@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Review corrections{% endblock %}
+{% block main %}
+<header class="record-head">
+  <p class="eyebrow">Reviewer</p>
+  <h1>Corrections to review</h1>
+  <p class="muted">Accepting re-parses the entry, marks it proofread and re-links renewals, so verdicts update at once.</p>
+</header>
+<nav class="chips" aria-label="Filter">
+  {% for s in ["pending", "accepted", "rejected"] %}
+  <a class="chip"{% if s == status %} aria-current="page"{% endif %} href="/review?status={{ s }}">{{ s | capitalize }}</a>
+  {% endfor %}
+</nav>
+{% if rows %}
+<ol class="review-list">
+  {% for c, diff in rows %}
+  <li class="card">
+    <p class="small muted">#{{ c.id }} · <a href="/record/{{ c.entry_id }}">{{ c.title | title or "entry " ~ c.entry_id }}</a> · {{ c.created_at | shortdate }}{% if c.submitter %} · by {{ c.submitter }}{% endif %}</p>
+    <div class="diff">{{ diff }}</div>
+    {% if c.note %}<p class="small"><strong>Note:</strong> {{ c.note }}</p>{% endif %}
+    {% if c.reviewer_note %}<p class="small muted"><strong>Reviewer:</strong> {{ c.reviewer_note }}</p>{% endif %}
+    {% if status == "pending" %}
+    <form method="post" action="/review/{{ c.id }}" class="review-actions">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="visually-hidden" for="rn-{{ c.id }}">Reviewer note</label>
+      <input id="rn-{{ c.id }}" name="reviewer_note" placeholder="Note (optional)" maxlength="500">
+      <button class="btn btn--small btn--accept" type="submit" name="decision" value="accept">Accept</button>
+      <button class="btn btn--small btn--reject" type="submit" name="decision" value="reject">Reject</button>
+      <a class="btn btn--small" href="/proofread/{{ c.entry_id }}">Compare with scan</a>
+    </form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% else %}
+<div class="empty"><h2>Nothing here</h2><p>No {{ status }} corrections.</p></div>
+{% endif %}
+{% endblock %}

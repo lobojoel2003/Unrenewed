@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Coverage{% endblock %}
+{% block main %}
+<header class="record-head">
+  <p class="eyebrow">What has been read</p>
+  <h1>Coverage</h1>
+  <p class="lede">A verdict of “likely public domain” needs the renewal volumes for the 27th and 28th years after publication. Years still to do give “needs a closer look” instead.</p>
+</header>
+
+<section class="card">
+  <h2>Renewal volumes, 1958–1977</h2>
+  <p class="muted small">These hold the renewals for songs published 1931–1949.</p>
+  <div class="years">
+    {% for y, status in renewal_years %}
+    <div class="year year--{{ status }}"><b>{{ y }}</b><span>{{ {"done": "processed", "partial": "half done", "todo": "to do"}[status] }}</span><span class="visually-hidden">: renewals for {{ y - 28 }}–{{ y - 27 }} songs</span></div>
+    {% endfor %}
+  </div>
+  <h2>Registration volumes, 1931–1949</h2>
+  <div class="years">
+    {% for y, n in registration_years %}
+    <div class="year year--{{ 'done' if n else 'todo' }}"><b>{{ y }}</b><span>{{ n | thousands if n else "to do" }}</span></div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>Volumes in the database</h2>
+  {% if volumes %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Volume</th><th>Year</th><th class="num">Pages</th><th class="num">Registrations</th><th class="num">Renewals</th><th class="num">Proofread</th><th>OCR</th></tr></thead>
+      <tbody>
+        {% for v in volumes %}
+        <tr>
+          <td>{{ v.title }}{% if v.is_demo %} <span class="tag tag--demo">demo</span>{% endif %}{% if v.archive_id %}<br><a class="small" href="https://archive.org/details/{{ v.archive_id }}">Internet Archive</a>{% endif %}</td>
+          <td>{{ v.year }}{% if v.half %} ({{ "Jan–Jun" if v.half == 1 else "Jul–Dec" }}){% endif %}</td>
+          <td class="num">{{ v.page_count | thousands }}</td>
+          <td class="num">{{ v.registrations | thousands }}</td>
+          <td class="num">{{ v.renewals | thousands }}</td>
+          <td class="num">{{ v.verified | thousands }}</td>
+          <td class="small muted">{{ v.ocr_engine or "" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No volumes have been loaded. Run <span class="mono">unrenewed demo</span> or ingest real volumes (see the README).</p>
+  {% endif %}
+</section>
+{% endblock %}
