@@ -1,0 +1,27 @@
+{
+  "@context": "http://iiif.io/api/presentation/3/context.json",
+  "id": "https://iiif.example.org/iiif/3/vol/manifest.json",
+  "type": "Manifest",
+  "label": {"none": ["Example volume"]},
+  "items": [
+    {
+      "id": "https://iiif.example.org/iiif/3/vol/canvas/1",
+      "type": "Canvas",
+      "label": {"none": ["1"]},
+      "width": 2550,
+      "height": 3300,
+      "items": [{"type": "AnnotationPage", "items": [{"type": "Annotation", "motivation": "painting",
+        "body": {"id": "https://iiif.example.org/iiif/3/vol%2Fpage1.jp2/full/max/0/default.jpg", "type": "Image",
+                 "width": 2550, "height": 3300,
+                 "service": [{"id": "https://iiif.example.org/iiif/3/vol%2Fpage1.jp2/", "type": "ImageService3", "profile": "level1"}]}}]}]
+    },
+    {
+      "id": "https://iiif.example.org/iiif/3/vol/canvas/2",
+      "type": "Canvas",
+      "items": [{"type": "AnnotationPage", "items": [{"type": "Annotation", "motivation": "painting",
+        "body": [{"id": "https://iiif.example.org/iiif/3/vol%2Fpage2.jp2/full/max/0/default.jpg", "type": "Image",
+                  "width": 2500, "height": 3200,
+                  "service": {"@id": "https://iiif.example.org/iiif/2/vol%2Fpage2.jp2", "profile": "level2"}}]}]}]
+    }
+  ]
+}

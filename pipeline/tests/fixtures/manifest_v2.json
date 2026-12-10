@@ -1,0 +1,13 @@
+{
+  "@context": "http://iiif.io/api/presentation/2/context.json",
+  "@id": "https://iiif.example.org/iiif/2/vol/manifest.json",
+  "@type": "sc:Manifest",
+  "sequences": [{"canvases": [
+    {"@id": "c1", "label": "[1]", "width": 900, "height": 1200,
+     "images": [{"resource": {"@id": "https://iiif.example.org/iiif/2/page1/full/full/0/default.jpg",
+                              "service": {"@id": "https://iiif.example.org/iiif/2/page1"}}}]},
+    {"@id": "c2", "label": "2",
+     "images": [{"resource": {"@id": "https://iiif.example.org/iiif/2/page2/full/full/0/default.jpg", "width": 1000, "height": 1300,
+                              "service": {"@id": "https://iiif.example.org/iiif/2/page2/"}}}]}
+  ]}]
+}

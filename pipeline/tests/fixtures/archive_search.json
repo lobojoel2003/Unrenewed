@@ -1,0 +1,14 @@
+{
+  "responseHeader": {"status": 0},
+  "response": {
+    "numFound": 6,
+    "docs": [
+      {"identifier": "example-cce-1965-music-1", "title": "Catalog of Copyright Entries 1965 Music Jan-June 3D Ser Vol 19 Pt 5 Sec 1"},
+      {"identifier": "example-cce-1965-music-2", "title": "Catalog of Copyright Entries 1965 Music July-Dec 3D Ser Vol 19 Pt 5 Sec 2"},
+      {"identifier": "example-cce-1965-music-2b", "title": ["Catalog of Copyright Entries 1965 Music July-Dec 3D Ser Vol 19 Pt 5 Sec 2 (second copy)"]},
+      {"identifier": "example-cce-1938-music", "title": "Catalog of Copyright Entries 1938 Musical Compositions New Series Vol 33 Pt 3"},
+      {"identifier": "example-cce-1938-books", "title": "Catalog of Copyright Entries 1938 Books Group 1"},
+      {"identifier": "example-cce-1954-music", "title": "Catalog of Copyright Entries 1954 Music Jan-June"}
+    ]
+  }
+}
