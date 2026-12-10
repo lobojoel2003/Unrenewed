@@ -48,11 +48,11 @@ jobs:
       DATABASE_URL: postgresql://unrenewed:unrenewed@localhost:5432/unrenewed
       UV_FROZEN: "1"
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: |
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends tesseract-ocr tesseract-ocr-eng
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.12"
           enable-cache: true
@@ -61,7 +61,7 @@ jobs:
         if: inputs.discover
         run: uv run unrenewed discover --out catalog/volumes.toml && uv run unrenewed volumes
       - name: Restore scans and OCR cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: work
           key: ingest-work-${{ hashFiles('catalog/volumes.toml') }}-${{ github.run_id }}
@@ -82,7 +82,7 @@ jobs:
           cp data/LICENSE dataset/LICENSE
           (cd dataset && zip -q -r ../dataset.zip .)
           uv run unrenewed newly-free --dataset dataset --year "$(( $(date +%Y) + 1 ))" > next-public-domain-day.md
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dataset-${{ github.run_number }}
           path: |
